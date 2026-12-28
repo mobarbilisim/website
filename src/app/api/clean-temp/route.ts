@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { isAdmin } from "@/lib/admin";
 
 export async function GET() {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!isAdmin(user)) {
+    return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
+  }
   
   // Get products with select *
   const { data: products, error: prodErr } = await supabase.from('products').select('*').limit(5);

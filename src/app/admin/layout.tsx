@@ -8,6 +8,7 @@ import {
   Globe, Package, Home, ChevronRight, LogOut, Menu, X, BookOpen, List
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { isAdmin } from "@/lib/admin";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -36,7 +37,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   useState(() => {
     async function checkUser() {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user && !isLoginPage) {
+      if (!isAdmin(user) && !isLoginPage) {
         router.push("/admin/login");
       } else {
         setIsCheckingAuth(false);

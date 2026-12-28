@@ -1,11 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
+import { isAdmin } from "@/lib/admin";
 import { NextRequest, NextResponse } from "next/server";
 
 // GET - Blog yazılarını getir
 export async function GET() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
+  if (!isAdmin(user)) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
   const { data, error } = await supabase.from("blogs").select("*").order("created_at", { ascending: false });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -16,7 +17,7 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
+  if (!isAdmin(user)) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
   const body = await request.json();
   const { id, title, slug, content, image_url, is_published } = body;
@@ -38,7 +39,7 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
+  if (!isAdmin(user)) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
   const body = await request.json();
   const { id, is_published } = body;
@@ -52,7 +53,7 @@ export async function PATCH(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
+  if (!isAdmin(user)) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");

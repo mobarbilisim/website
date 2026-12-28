@@ -5,11 +5,10 @@ import { ShoppingCart, Trash2, Plus, Minus, ArrowRight, CheckCircle2 } from "luc
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
 export default function CartPage() {
-  const { items, removeFromCart, updateQuantity, totalPrice, totalItems, clearCart } = useCart();
+  const { items, removeFromCart, updateQuantity, updatePrices, totalPrice, totalItems, clearCart } = useCart();
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [orderError, setOrderError] = useState("");
@@ -22,57 +21,36 @@ export default function CartPage() {
     address: ""
   });
 
-  const supabase = createClient();
-
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     if (items.length === 0) return;
 
     setLoading(true);
+    setOrderError("");
 
     try {
-      const { data: orderData, error } = await supabase.from("orders").insert([
-        {
-          customer_name: formData.name,
-          customer_email: formData.email,
-          customer_phone: formData.phone,
-          customer_address: formData.address,
-          total_price: totalPrice,
-          status: "Bekliyor",
-          items: items
-        }
-      ]).select("id").single();
+      // Fiyatlar ve stok sunucuda doğrulanır; bildirim e-postalarını da sunucu gönderir.
+      // Stok, yönetici siparişi onayladığında düşer (api/admin/orders).
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...formData,
+          items: items.map(({ id, quantity }) => ({ id, quantity })),
+          expectedTotal: totalPrice,
+        }),
+      });
+      const result = await res.json().catch(() => ({}));
 
-      if (error) throw error;
-
-      // Admin + müşteri e-posta bildirimleri (arka planda, hata olsa da sipariş alındı sayılır)
-      try {
-        await fetch("/api/send-order-notification", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            orderId: orderData?.id,
-            customerName: formData.name,
-            customerEmail: formData.email,
-            customerPhone: formData.phone,
-            customerAddress: formData.address,
-            items: items,
-            totalPrice: totalPrice,
-          }),
-        });
-      } catch (notifErr) {
-        console.warn("Bildirim gönderilemedi (sipariş yine de alındı):", notifErr);
-      }
-
-      // Stok otomatik düşürme (arka planda)
-      try {
-        await fetch("/api/decrement-stock", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ items }),
-        });
-      } catch (stockErr) {
-        console.warn("Stok güncellenemedi (sipariş yine de alındı):", stockErr);
+      if (!res.ok) {
+        if (result.prices) updatePrices(result.prices);
+        const unavailable = items.find((item) => item.id === result.unavailableId);
+        setOrderError(
+          unavailable
+            ? `"${unavailable.title}" artık satışta değil. Lütfen sepetinizden çıkarın.`
+            : result.error || "Sipariş oluşturulamadı, lütfen tekrar deneyin"
+        );
+        return;
       }
 
       setSuccess(true);

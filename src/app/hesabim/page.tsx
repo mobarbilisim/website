@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { isAdmin } from "@/lib/admin";
 import { useRouter } from "next/navigation";
 import { User, Package, MapPin, LogOut, Settings } from "lucide-react";
 import Link from "next/link";
@@ -114,7 +115,7 @@ export default function HesabimPage() {
                 <Package size={18} /> Siparişlerim
               </button>
               <div className="h-px bg-gray-100 my-4"></div>
-              {user?.email === (process.env.NEXT_PUBLIC_ADMIN_EMAIL || "mobarbilisim@gmail.com") && (
+              {isAdmin(user) && (
                 <Link href="/admin" className="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm text-amber-600 hover:bg-amber-50 transition-colors">
                   <Settings size={18} /> Yönetim Paneli
                 </Link>

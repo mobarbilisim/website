@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isAdmin } from "@/lib/admin";
 
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -41,13 +42,13 @@ export async function proxy(request: NextRequest) {
   const isAuthPage = request.nextUrl.pathname.startsWith('/admin/login');
   const isAdminPage = request.nextUrl.pathname.startsWith('/admin') && !isAuthPage;
 
-  // Admin sayfaları: giriş yoksa login'e yönlendir
-  if (isAdminPage && !user) {
+  // Admin sayfaları: yönetici değilse login'e yönlendir
+  if (isAdminPage && !isAdmin(user)) {
     return NextResponse.redirect(new URL('/admin/login', request.url));
   }
 
-  // Zaten giriş yapmış biri login'e gelirse admin'e yönlendir
-  if (isAuthPage && user) {
+  // Yönetici zaten giriş yapmışsa login yerine admin'e yönlendir
+  if (isAuthPage && isAdmin(user)) {
     return NextResponse.redirect(new URL('/admin', request.url));
   }
 

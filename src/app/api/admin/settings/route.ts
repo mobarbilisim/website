@@ -1,11 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
+import { isAdmin } from "@/lib/admin";
 import { NextRequest, NextResponse } from "next/server";
 
 // GET - Ayarları getir
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
+  if (!isAdmin(user)) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const key = searchParams.get("key");
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
+  if (!isAdmin(user)) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
   const body = await request.json();
   

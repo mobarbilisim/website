@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { isAdmin as isAdminUser } from "@/lib/admin";
 import { LogOut, ShieldAlert } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 
@@ -19,7 +20,7 @@ export default function AdminIndicator() {
 
     const checkAuth = async () => {
       const { data } = await supabase.auth.getSession();
-      if (data.session) {
+      if (isAdminUser(data.session?.user)) {
         setIsAdmin(true);
         resetTimer();
       } else {
@@ -32,7 +33,7 @@ export default function AdminIndicator() {
     const handleLogout = async () => {
       await supabase.auth.signOut();
       setIsAdmin(false);
-      router.push("/login?message=Güvenlik nedeniyle oturumunuz kapatıldı.");
+      router.push("/admin/login");
       router.refresh();
     };
 

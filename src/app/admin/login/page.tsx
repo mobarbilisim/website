@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { isAdmin } from "@/lib/admin";
 import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
@@ -17,13 +18,17 @@ export default function LoginPage() {
     setLoading(true);
     setError("");
 
-    const { error: signInError } = await supabase.auth.signInWithPassword({
+    const { data, error: signInError } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
 
     if (signInError) {
       setError("Giriş başarısız. Lütfen e-posta veya şifrenizi kontrol edin.");
+      setLoading(false);
+    } else if (!isAdmin(data.user)) {
+      await supabase.auth.signOut();
+      setError("Bu hesabın yönetici yetkisi yok.");
       setLoading(false);
     } else {
       router.push("/admin");

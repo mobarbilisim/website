@@ -42,8 +42,11 @@ DROP POLICY IF EXISTS "orders_user_select_own" ON orders;
 DROP POLICY IF EXISTS "orders_admin_update" ON orders;
 DROP POLICY IF EXISTS "orders_admin_delete" ON orders;
 
-CREATE POLICY "orders_public_insert"
-  ON orders FOR INSERT WITH CHECK (true);
+-- Siparişler yalnızca sunucudan (/api/orders, service_role) eklenir; service_role
+-- RLS'ye takılmaz. Buraya herkese açık bir INSERT politikası EKLEMEYİN: sahte
+-- fiyatlı sipariş doğrudan veritabanına yazılabilir.
+-- DİKKAT: Bu dosyayı /api/orders canlıya alındıktan SONRA çalıştırın. Eski sürüm
+-- siparişi tarayıcıdan eklediği için önce çalıştırılırsa sipariş verilemez.
 
 CREATE POLICY "orders_user_select_own"
   ON orders FOR SELECT

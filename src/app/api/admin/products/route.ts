@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { isAdmin } from "@/lib/admin";
 import { NextRequest, NextResponse } from "next/server";
 
 // GET - Tüm ürünleri getir
@@ -6,7 +7,7 @@ export async function GET() {
   const supabase = await createClient();
   
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
+  if (!isAdmin(user)) {
     return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
   }
 
@@ -26,7 +27,7 @@ export async function POST(request: NextRequest) {
   const supabase = await createClient();
   
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
+  if (!isAdmin(user)) {
     return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
   }
 
@@ -66,7 +67,7 @@ export async function DELETE(request: NextRequest) {
   const supabase = await createClient();
   
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
+  if (!isAdmin(user)) {
     return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
   }
 
